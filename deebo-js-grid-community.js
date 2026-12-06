@@ -1167,14 +1167,20 @@ deebo.methods = function() {
                 }                
             },
 
+            tblScrlListenersAdded: false,
+
             setTblScrollListeners: function(add) {
+                if((add && deebo.methods.tblScrlListenersAdded) || (!add && !deebo.methods.tblScrlListenersAdded))
+                    return;
                 const tbody = document.getElementById("dataTableBody")
                 if(add){
                     tbody.addEventListener("scroll", deebo.methods.handleScroll);
                     tbody.addEventListener("scrollend", deebo.methods.handleScrollEnd);
+                    deebo.methods.tblScrlListenersAdded = true
                 } else {
                     tbody.removeEventListener("scroll", deebo.methods.handleScroll);
                     tbody.removeEventListener("scrollend", deebo.methods.handleScrollEnd);
+                    deebo.methods.tblScrlListenersAdded = false
                 }
             },
 
@@ -2239,6 +2245,10 @@ deebo.methods = function() {
                 deebo.methods.finishApplyingDomRows(force)
             },
 
+            gapStop: 0,
+            vertScrollTO: null,
+            vertScrollListRestartTO: null,
+
             execVertScrollDown: function(cols, colLen, currTop, force) {
                 let elrows = document.getElementsByClassName("data-table-row")
                 const maxRows = elrows.length
@@ -2246,7 +2256,19 @@ deebo.methods = function() {
                 if(gap < 0)
                     gap = 0;
                 deebo.methods.fixRowContainer(gap)
-                setTimeout( function() {
+                if((currTop-deebo.methods.verticalRest)%dataTableService.methods.defltRHgtNum === 0)//still not sure what the problem is here
+                    deebo.methods.gapStop += 1;
+                if(deebo.methods.gapStop >= 3){
+                    deebo.methods.setTblScrollListeners(false)
+                    deebo.methods.gapStop = 0;
+                    try{
+                        clearTimeout(deebo.methods.vertScrollTO);
+                        clearTimeout(deebo.methods.vertScrollListRestartTO)
+                    }catch(e){}
+                    deebo.methods.vertScrollListRestartTO = setTimeout( function() { deebo.methods.setTblScrollListeners(true); document.getElementById("dataTableBody").scrollBy(0,(currTop === 0 ? 1 : -1)) })
+                    return deebo.methods.handleScrollEnd();
+                }
+                deebo.methods.vertScrollTO = setTimeout( function() {
                     let h = 0
                     let rows = []
                     let canAdd = 0
@@ -2306,7 +2328,11 @@ deebo.methods = function() {
                 let elrows = document.getElementsByClassName("data-table-row")
                 const maxRows = elrows.length
                 let gap = elrows[0].getBoundingClientRect().top - dataTableService.methods.tblTop
+                if(deebo.methods.belowHgt === 0 && deebo.methods.aboveHgt < 10000){//gets rid of scroll jank on smaller data sets
+                    deebo.methods.fixRowContainer(0)
+                } else {
                 deebo.methods.fixRowContainer(-gap)
+                }
                 setTimeout( function() {
                     let h = 0
                     let rows = []
