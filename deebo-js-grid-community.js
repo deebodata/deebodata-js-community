@@ -21,6 +21,7 @@ deebo.methods = function() {
             horizRest: 0,
             aboveHgt: 0,
             belowHgt: 0,
+            sumAboveBelowHgts: 0,
             useRowWid: "",
             rowNumbers: true,
             lastElRowIndex: 0,
@@ -1155,6 +1156,7 @@ deebo.methods = function() {
                                 dataTableService.methods.currMapping[z] = z
                             }
                             deebo.methods.belowHgt = total*defNum
+                            deebo.methods.sumAboveBelowHgts = (total*defNum);
                             blw.style.height = deebo.methods.belowHgt + "px"
                         }
                         dataTableService.methods.setTableBounds()
@@ -1942,9 +1944,17 @@ deebo.methods = function() {
                 /*vert scroll*/
             },
 
+            abvBelowHgtsOk: function() {
+                return (deebo.methods.aboveHgt+deebo.methods.belowHgt) === deebo.methods.sumAboveBelowHgts;
+            },
+
             handleScrollEnd: function() {
                 deebo.methods.fixRowContainer(0)
                 deebo.methods.isScrolling = false;
+                if(!deebo.methods.abvBelowHgtsOk()){
+                    const dtb = document.getElementById("dataTableBody");
+                    return deebo.methods.renderCurrData(false, null, dtb.scrollTop, dtb.scrollLeft)
+                }
                 setTimeout( function() { 
                     deebo.methods.autoScrollOnEdit = false
                     deebo.methods.setColsOnVisScreen()
@@ -2258,7 +2268,7 @@ deebo.methods = function() {
                 deebo.methods.fixRowContainer(gap)
                 if((currTop-deebo.methods.verticalRest)%dataTableService.methods.defltRHgtNum === 0)//still not sure what the problem is here
                     deebo.methods.gapStop += 1;
-                if(deebo.methods.gapStop >= 3){
+                if(deebo.methods.gapStop >= 2){
                     deebo.methods.setTblScrollListeners(false)
                     deebo.methods.gapStop = 0;
                     try{
@@ -2474,6 +2484,8 @@ deebo.methods = function() {
                         if(inputType === "text")
                             inp.maxLength = 255
                     }
+                    if(inputType === "number")
+                        inp.onchange = deebo.methods.filterOnKeyUp
                     if(inputType === "date"){
                         inp.oninput = deebo.methods.filterOnKeyUp
                         inp.onchange = deebo.methods.filterOnKeyUp
@@ -3398,9 +3410,10 @@ deebo.methods = function() {
                 tbody.appendChild(blw);
                 deebo.methods.aboveHgt = 0
                 deebo.methods.belowHgt = 0
+                deebo.methods.sumAboveBelowHgts = 0;
             },
 
-            renderCurrData: function(reset, field) {
+            renderCurrData: function(reset, field, top, left) {
                 const tbody = document.getElementById("dataTableBody")
                 const tbodyX = tbody.scrollLeft
                 tbody.innerHTML = ""
@@ -3556,6 +3569,7 @@ deebo.methods = function() {
                                 dataTableService.methods.currMapping[z] = z
                         }
                         deebo.methods.belowHgt = total*defNum
+                        deebo.methods.sumAboveBelowHgts = (total*defNum);
                         blw.style.height = deebo.methods.belowHgt + "px"
                         if(!reset){
                             if (typeof Worker !== 'undefined' && deebo.methods.workerUrl !== "http://127.0.0.1:8080/worker.js") {
@@ -3575,7 +3589,11 @@ deebo.methods = function() {
                     }
                     setTimeout( function() { 
                         deebo.methods.setRowSelChecksPlacement()
-                        deebo.methods.setHoldingCheckCls()
+                        deebo.methods.setHoldingCheckCls();
+                        if(top)
+                            tbody.scrollTop = top
+                        if(left)
+                            tbody.scrollLeft = left;
                     })
                     setTimeout( function() { //add rows that won't render yet
                         deebo.methods.setIdealColWidth(deebo.methods.columnNames, horizLim)
