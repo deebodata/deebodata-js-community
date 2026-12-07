@@ -2403,7 +2403,8 @@ deebo.methods = function() {
                 const head = document.getElementById("dataTableHeaders")
                 const diff = (abv?.getBoundingClientRect().bottom || 0) - (head?.getBoundingClientRect().bottom || 0);
                 if(diff > 0){
-                    deebo.methods.aboveHgt -= diff;
+                    const mod = diff%dataTableService.methods.defltRHgtNum
+                    deebo.methods.aboveHgt -= (diff-mod);
                     abv.style.height = Math.max(0, deebo.methods.aboveHgt) + "px";
                     deebo.methods.setRowSelChecksPlacement()
                     deebo.methods.setLastRowIndex()
