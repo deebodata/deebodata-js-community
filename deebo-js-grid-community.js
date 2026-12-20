@@ -2268,7 +2268,7 @@ deebo.methods = function() {
                 deebo.methods.fixRowContainer(gap)
                 if((currTop-deebo.methods.verticalRest)%dataTableService.methods.defltRHgtNum === 0)//still not sure what the problem is here
                     deebo.methods.gapStop += 1;
-                if(deebo.methods.gapStop >= 2){
+                if(deebo.methods.gapStop >= 1 && !force){
                     deebo.methods.setTblScrollListeners(false)
                     deebo.methods.gapStop = 0;
                     try{
